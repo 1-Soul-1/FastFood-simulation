@@ -4,7 +4,8 @@ import type { User } from "../types";
 
 type Mode = "login" | "register";
 
-export default function Auth({ onAuth }: { onAuth: (u: User) => void }) {
+// Добавляем onClose в пропсы
+export default function Auth({ onAuth, onClose }: { onAuth: (u: User) => void; onClose: () => void }) {
   const [mode, setMode] = useState<Mode>("login");
   const [username, setUsername] = useState<string>("");
   const [password, setPassword] = useState<string>("");
@@ -13,6 +14,12 @@ export default function Auth({ onAuth }: { onAuth: (u: User) => void }) {
   const submit = async (e: React.FormEvent<HTMLFormElement>): Promise<void> => {
     e.preventDefault();
     setErr("");
+    
+    if (!username || !password) {
+      setErr("Введите логин и пароль");
+      return;
+    }
+
     try {
       if (mode === "register") await api.register(username, password);
       const res = await api.login(username, password);
@@ -24,17 +31,31 @@ export default function Auth({ onAuth }: { onAuth: (u: User) => void }) {
   };
 
   return (
-    <div className="auth-overlay">
-      <form className="auth-card" onSubmit={submit}>
+    // Клик по фону (overlay) закрывает окно
+    <div className="auth-overlay" onClick={onClose}>
+      {/* stopPropagation нужен, чтобы клик внутри карточки не закрывал её */}
+      <form className="auth-card" onClick={(e) => e.stopPropagation()} onSubmit={submit}>
+        
+        {/* Кнопка закрытия (крестик) */}
+        <button type="button" className="auth-close" onClick={onClose}>
+          ×
+        </button>
+
         <h2>{mode === "login" ? "Вход" : "Регистрация"}</h2>
         <input placeholder="Логин" value={username} onChange={(e) => setUsername(e.target.value)} />
         <input placeholder="Пароль" type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
         
-        {err && <div className="err">{err}</div>}
+        {err && (
+          <div style={{ color: "#DA291C", fontSize: "14px", fontWeight: "bold", textAlign: "center", background: "#ffebeb", padding: "10px", borderRadius: "8px" }}>
+            ⚠️ {err}
+          </div>
+        )}
+        
         <button className="btn-primary" type="submit">
           {mode === "login" ? "Войти" : "Зарегистрироваться"}
         </button>
-        <div className="switch" onClick={() => setMode(mode === "login" ? "register" : "login")}>
+        
+        <div className="switch" onClick={() => { setMode(mode === "login" ? "register" : "login"); setErr(""); }}>
           {mode === "login" ? "Нет аккаунта? Регистрация" : "Уже есть аккаунт? Войти"}
         </div>
       </form>

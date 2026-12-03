@@ -76,3 +76,25 @@ body{margin:0;font-family:'Segoe UI',system-ui,sans-serif;background:#f6f6f6;col
   from { transform: translateX(100%); opacity: 0; }
   to { transform: translateX(0); opacity: 1; }
 }
+
+.auth-card {
+  position: relative; /* Чтобы крестик позиционировался относительно карточки */
+}
+
+.auth-close {
+  position: absolute;
+  top: 15px;
+  right: 15px;
+  background: transparent;
+  border: none;
+  font-size: 28px;
+  font-weight: bold;
+  color: #999;
+  cursor: pointer;
+  line-height: 1;
+  transition: color 0.2s;
+}
+
+.auth-close:hover {
+  color: var(--red);
+}

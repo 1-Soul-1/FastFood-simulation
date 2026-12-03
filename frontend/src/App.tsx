@@ -112,7 +112,7 @@ export default function App() {
       </main>
 
       {toast && <div className="toast-notification">🔔 {toast}</div>}
-      {showAuth && <Auth onAuth={onAuth} />}
+      {showAuth && <Auth onAuth={onAuth} onClose={() => setShowAuth(false)} />}
     </div>
   );
 }

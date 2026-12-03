@@ -183,10 +183,21 @@ def login():
     d = request.json or {}
     db = sqlite3.connect(DB_PATH)
     db.row_factory = sqlite3.Row
+    
+    # Ищем пользователя
     row = db.execute("SELECT * FROM users WHERE username=?", (d.get("username", ""),)).fetchone()
-    if not row or row["password_hash"] != hash_pw(d.get("password", "")):
+    
+    # 1. Если пользователя нет
+    if not row:
         db.close()
-        return jsonify({"error": "Неверный логин или пароль"}), 401
+        return jsonify({"error": "Пользователь с таким логином не найден"}), 404
+        
+    # 2. Если пароль не совпадает
+    if row["password_hash"] != hash_pw(d.get("password", "")):
+        db.close()
+        return jsonify({"error": "Неверный пароль"}), 401
+        
+    # 3. Успешный вход
     token = secrets.token_hex(24)
     db.execute("INSERT INTO sessions(token,user_id) VALUES (?,?)", (token, row["id"]))
     db.commit()

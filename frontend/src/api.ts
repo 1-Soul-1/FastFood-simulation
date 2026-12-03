@@ -22,11 +22,21 @@ async function req<T>(path: string, opts: RequestInit = {}): Promise<T> {
   const res = await fetch(API + path, { ...opts, headers });
   
   if (!res.ok && res.status === 502) {
-    throw new Error("Бэкенд недоступен (502). Запущен ли python server.py?");
+    const msg = "Бэкенд недоступен (502). Запущен ли python server.py?";
+    console.error("❌ ОШИБКА API:", msg);
+    throw new Error(msg);
   }
 
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error((data as { error?: string }).error ?? `Ошибка: ${res.status}`);
+  
+  if (!res.ok) {
+    const msg = (data as { error?: string }).error ?? `Ошибка сервера: ${res.status}`;
+    
+    // ЯВНЫЙ ВЫВОД В КОНСОЛЬ
+    console.error("❌ ОШИБКА АВТОРИЗАЦИИ:", msg);
+    
+    throw new Error(msg);
+  }
   return data as T;
 }
 
