@@ -9,7 +9,7 @@ from flask import Blueprint, request, jsonify, g
 
 bp = Blueprint("orders_api", __name__)
 DB_PATH = "restaurant.db"
-NUM_COOKS = 2  # Количество поваров на кухне
+NUM_COOKS = 3  # Количество поваров на кухне (поставил 3 для наглядности)
 
 def init_orders_db() -> None:
     db = sqlite3.connect(DB_PATH)
@@ -79,7 +79,6 @@ def init_orders_db() -> None:
 def background_cooks():
     while True:
         try:
-            # timeout=10 защищает от мгновенной ошибки "database is locked"
             db = sqlite3.connect(DB_PATH, timeout=10)
             db.row_factory = sqlite3.Row
             now = datetime.utcnow()
@@ -105,33 +104,38 @@ def background_cooks():
                         db.execute("DELETE FROM orders WHERE id=?", (r["id"],))
                         db.commit()
             
-            # 2. Смотрим, есть ли свободные повара
-            busy_cooks = db.execute("SELECT COUNT(*) FROM orders WHERE status='preparing'").fetchone()[0]
-            free_cooks = NUM_COOKS - busy_cooks
+            # 2. Смотрим, какие повара сейчас заняты (получаем их номера)
+            busy_cooks = [row["cook_id"] for row in db.execute("SELECT cook_id FROM orders WHERE status='preparing'").fetchall()]
             
-            # 3. Если повара свободны, берем новые заказы
-            if free_cooks > 0:
+            # 3. Формируем список свободных номеров поваров (от 1 до NUM_COOKS)
+            free_cooks = [i for i in range(1, NUM_COOKS + 1) if i not in busy_cooks]
+            
+            # 4. Если есть свободные повара, берем новые заказы
+            if free_cooks:
+                # Сортируем: сначала приоритетные, затем самые быстрые (SJF), затем по времени создания
                 new_orders = db.execute("""
                     SELECT o.*, p.prep_time 
                     FROM orders o JOIN products p ON p.id=o.product_id 
                     WHERE o.status='new' 
-                    ORDER BY o.priority DESC, o.created_at ASC 
+                    ORDER BY o.priority DESC, (p.prep_time * o.quantity) ASC, o.created_at ASC 
                     LIMIT ?
-                """, (free_cooks,)).fetchall()
+                """, (len(free_cooks),)).fetchall()
                 
                 if new_orders:
                     for r in new_orders:
+                        cook_id = free_cooks.pop(0) # Берем первого свободного повара
                         eta = datetime.utcnow() + timedelta(seconds=r["prep_time"] * r["quantity"])
-                        # AND status='new' защищает от race condition
-                        db.execute("UPDATE orders SET status='preparing', started_at=?, estimated_ready_at=? WHERE id=? AND status='new'",
-                                   (now.isoformat(), eta.isoformat(), r["id"]))
+                        
+                        # Записываем ID повара в заказ
+                        db.execute("UPDATE orders SET status='preparing', started_at=?, estimated_ready_at=?, cook_id=? WHERE id=? AND status='new'",
+                                   (now.isoformat(), eta.isoformat(), cook_id, r["id"]))
                     db.commit()
                 
             db.close()
         except Exception as e:
             print(f"[Кухня] Ошибка фонового потока: {e}")
             
-        time.sleep(1) # Проверяем каждую секунду
+        time.sleep(1)
 
 def start_background_cooks():
     t = threading.Thread(target=background_cooks, daemon=True)
@@ -207,7 +211,6 @@ def create_order():
     pending = db.execute("SELECT COUNT(*) FROM orders WHERE status='new'").fetchone()[0]
     now = datetime.utcnow().isoformat()
     
-    # Высчитываем приоритет
     priority = 2 if pending > 5 else 1
     
     for it in items:

@@ -24,7 +24,14 @@ export default function Queue({ orders }: Props) {
             <div>
               <b>#{o.id}</b> {o.image} {o.name} × {o.quantity} — <i>{o.username}</i>
               <div className="small">
-                Приоритет: {o.priority} • {isCooking ? "🔥 Повар готовит" : "⏳ Ожидает свободного повара"}
+                Приоритет: {o.priority} •{" "}
+                {isCooking ? (
+                  <span style={{ color: "#DA291C", fontWeight: "bold" }}>
+                    👨‍🍳 Повар №{o.cook_id} готовит
+                  </span>
+                ) : (
+                  "⏳ Ожидает свободного повара"
+                )}
               </div>
             </div>
             <div className="q-actions">

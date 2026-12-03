@@ -19,7 +19,9 @@ export default function MyOrders({ orders }: Props) {
         <div key={o.id} className="q-card">
           <div>
             <b>#{o.id}</b> {o.image} {o.name} × {o.quantity}
-            <div className="small">Статус: {o.status}</div>
+            <div className="small">
+              Статус: {o.status === "new" ? "⏳ В очереди" : `👨‍🍳 Готовит Повар №${o.cook_id}`}
+            </div>
           </div>
         </div>
       ))}
