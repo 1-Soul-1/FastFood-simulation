@@ -2,3 +2,10 @@ pip install flask flask-cors
 
 python server.py
 cd frontend --> npm run dev
+
+ПОРТЫ:
+frontend - 5137
+backend - 5000
+
+ЕСЛИ ОШИБКИ С ПОРТОМ ФРОНТА:
+Stop-Process -Id ____ -Force
